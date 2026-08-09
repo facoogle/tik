@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Rojo vs Azul — Juego interactivo</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div id="viewport">
+    <div id="stage">
+      <canvas id="gameCanvas" aria-hidden="true"></canvas>
+      <div id="critFlash" aria-hidden="true"></div>
+      <div id="powerOverlay"></div>
+      <div id="suddenDeathOverlay" aria-hidden="true"></div>
+      <div id="bonusPoolCelebration" aria-hidden="true">
+        <div id="bonusPoolCelebrationInner"></div>
+      </div>
+      <div id="vipBanner" aria-hidden="true"></div>
+      <div id="leaderboardPanel" aria-hidden="true">
+        <div id="leaderboardTitle">RANKING DEL DÍA</div>
+        <ol id="leaderboardList"></ol>
+      </div>
+
+      <div id="killFeed" aria-live="polite" aria-label="Últimos apoyos importantes"></div>
+
+      <div id="topHud" aria-label="Información superior">
+        <div id="topHudRow">
+          <div id="hintPanel">
+            <div class="hint-line">💬 <span class="kbd">A</span>/<span class="kbd">1</span> Cristiano · <span class="kbd">B</span>/<span class="kbd">2</span> Messi · 👍 <strong>Tap tap</strong> = poder + reaparecer</div>
+            <div class="hint-line hint-sub">🎁 Premio al donar: daño al rival · multiplicador × · +vida y crece tu nave (máx 20px) · 🌹 mínimo 1💎</div>
+          </div>
+          <div id="topHudMeta">
+            <div id="matchTimer" aria-live="polite">05:00</div>
+            <div id="viewerBadge" style="display: none"></div>
+          </div>
+        </div>
+
+        <div id="bars" class="bars-compact">
+          <div id="powerRow">
+            <div id="powerBar"><div id="powerFill"></div></div>
+            <div id="powerLabel">⚡ BARRA DE PODER — LIKES</div>
+          </div>
+          <div class="stats-strip">
+            <div id="comboRow" class="stat-cell">
+              <div class="mini-label">CADENA</div>
+              <div id="comboBar"><div id="comboFill"></div></div>
+              <div id="comboLabel">0 / 5</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="bonusPoolDock" aria-label="Bonus de partida">
+        <div class="mini-label"><span class="pool-icon" aria-hidden="true">🏆</span> BONUS DE PARTIDA</div>
+        <div id="bonusPoolAmount" class="stat-value">0</div>
+        <div class="pool-hint">Puntaje destacado al final</div>
+      </div>
+
+      <button type="button" id="soundBtn" aria-label="Activar sonido">🔊 Tocá para sonido</button>
+
+      <div id="giftPrizeToast" aria-live="polite" aria-hidden="true">
+        <div id="giftPrizeEmoji">🎁</div>
+        <div id="giftPrizeBody">
+          <div id="giftPrizeTitle"></div>
+          <div id="giftPrizeRewards"></div>
+        </div>
+      </div>
+
+      <div id="giftOverlay">
+        <canvas id="giftDropCanvas"></canvas>
+        <div id="giftCaption"></div>
+      </div>
+
+      <div id="welcomeOverlay">
+        <img id="welcomeAvatar" alt="" />
+        <div id="welcomeTitle"></div>
+      </div>
+
+      <div id="spiker"></div>
+
+      <div id="mvp">
+        <img id="mvpAvatar" alt="" />
+        <div id="mvpTitle"></div>
+      </div>
+
+      <div id="captainRow">
+        <div id="capRed" class="cap red" style="opacity: 0"></div>
+        <div id="capBlue" class="cap blue" style="opacity: 0"></div>
+      </div>
+      <div id="status"></div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/game.js"></script>
+</body>
+</html>

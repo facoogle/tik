@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Streamer - Control de torres</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #12081a; color: #eee; padding: 24px; max-width: 480px; margin: 0 auto; }
+    h1 { font-size: 1.2rem; margin-bottom: 16px; }
+    label { display: block; margin-top: 12px; font-size: 12px; opacity: 0.85; }
+    input, button, select { width: 100%; padding: 10px; margin-top: 6px; border-radius: 8px; border: 1px solid #444; background: #1e1428; color: #fff; box-sizing: border-box; }
+    button { cursor: pointer; background: linear-gradient(135deg, #ff3b8d, #7b5cff); border: none; font-weight: 700; margin-top: 10px; }
+    button:hover { filter: brightness(1.08); }
+    button.secondary { background: #444; }
+    .row { margin-bottom: 18px; padding-bottom: 18px; border-bottom: 1px solid #2a2035; }
+    #out { margin-top: 16px; font-size: 12px; white-space: pre-wrap; color: #9fa; }
+    .hint { font-size: 11px; opacity: 0.65; margin-top: 8px; }
+
+    #earningsCard {
+      background: linear-gradient(145deg, #1a1230, #241038);
+      border: 1px solid rgba(255, 200, 80, 0.35);
+      border-radius: 14px;
+      padding: 14px 14px 12px;
+      margin-bottom: 18px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+    #earningsCard h2 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      opacity: 0.85;
+    }
+    .earn-main {
+      font-size: 28px;
+      font-weight: 900;
+      color: #ffe08a;
+      line-height: 1.1;
+    }
+    .earn-sub {
+      margin-top: 4px;
+      font-size: 12px;
+      opacity: 0.8;
+    }
+    .earn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .earn-cell {
+      background: rgba(0,0,0,0.28);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .earn-cell .k { font-size: 10px; opacity: 0.7; text-transform: uppercase; }
+    .earn-cell .v { font-size: 15px; font-weight: 800; margin-top: 2px; }
+    #earnLast {
+      margin-top: 10px;
+      font-size: 12px;
+      min-height: 1.2em;
+      opacity: 0.9;
+    }
+    #earnNote {
+      margin-top: 8px;
+      font-size: 10px;
+      opacity: 0.55;
+      line-height: 1.35;
+    }
+  </style>
+</head>
+<body>
+  <h1>Tower Battle - Panel del streamer</h1>
+  <p class="hint">Token por defecto: <code>admindev</code> — en producción usá <code>ADMIN_TOKEN</code>.</p>
+
+  <div id="earningsCard" aria-live="polite">
+    <h2>Estimado en vivo (solo admin)</h2>
+    <div class="earn-main" id="earnUsd">$0.00 USD</div>
+    <div class="earn-sub" id="earnRate">Sesión · ~$0.005 / 💎</div>
+    <div class="earn-grid">
+      <div class="earn-cell">
+        <div class="k">Diamantes sesión</div>
+        <div class="v" id="earnDiamonds">0</div>
+      </div>
+      <div class="earn-cell">
+        <div class="k">Esta partida</div>
+        <div class="v" id="earnMatch">$0.00</div>
+      </div>
+      <div class="earn-cell">
+        <div class="k">Regalos</div>
+        <div class="v" id="earnGifts">0</div>
+      </div>
+      <div class="earn-cell">
+        <div class="k">Ritmo / hora</div>
+        <div class="v" id="earnHour">$0.00</div>
+      </div>
+    </div>
+    <div id="earnLast">Sin donaciones aún</div>
+    <div id="earnNote"></div>
+    <button type="button" id="btnResetEarn" class="secondary">Reiniciar contador de sesión</button>
+  </div>
+
+  <div class="row">
+    <label>Token de admin</label>
+    <input type="password" id="token" placeholder="admindev" autocomplete="off" />
+  </div>
+
+  <div class="row">
+    <label>Extender partida (ms extra)</label>
+    <input type="number" id="extendMs" value="60000" min="10000" step="1000" />
+    <button type="button" id="btnExtend">Extender tiempo</button>
+  </div>
+
+  <div class="row">
+    <label>Bot soldado (equipo)</label>
+    <select id="botTeam">
+      <option value="red">Rojo</option>
+      <option value="blue">Azul</option>
+    </select>
+    <input type="text" id="botName" placeholder="Nombre (opcional)" maxlength="24" />
+    <button type="button" id="btnBot">Enviar bot</button>
+  </div>
+
+  <div class="row">
+    <label>Auto bots (nombres random)</label>
+    <select id="waveTeam">
+      <option value="both">Ambos equipos</option>
+      <option value="red">Solo rojo</option>
+      <option value="blue">Solo azul</option>
+    </select>
+    <label>Intervalo (ms)</label>
+    <input type="number" id="waveInterval" value="1200" min="900" step="50" />
+    <button type="button" id="btnWaveStart">Iniciar auto bots</button>
+    <button type="button" id="btnWaveStop" class="secondary">Detener auto bots</button>
+    <p class="hint">Pelean entre sí. Las bajas dañan la torre rival hasta que un equipo gana.</p>
+  </div>
+
+  <div class="row">
+    <label>Duración modo poder (ms)</label>
+    <input type="number" id="powerModeMs" value="60000" min="5000" step="1000" />
+    <button type="button" id="btnPowerMode">Activar modo poder</button>
+  </div>
+
+  <div class="row">
+    <label>Simular donación (probar premio + nave)</label>
+    <select id="giftTeam">
+      <option value="red">Rojo / Cristiano</option>
+      <option value="blue">Azul / Messi</option>
+    </select>
+    <input type="number" id="giftDiamonds" value="1" min="1" max="500" step="1" />
+    <input type="text" id="giftName" placeholder="Nombre donante" maxlength="24" />
+    <button type="button" id="btnGift">Simular rosa / regalo</button>
+    <p class="hint">Las sims no suman al estimado real (van aparte).</p>
+  </div>
+
+  <div class="row">
+    <button type="button" id="btnSudden">Ronda final (alto impacto) - manual</button>
+  </div>
+
+  <div id="out"></div>
+
+  <script>
+    const out = document.getElementById('out');
+    function token() {
+      return document.getElementById('token').value.trim() || 'admindev';
+    }
+    function money(n) {
+      const v = Number(n) || 0;
+      return '$' + v.toFixed(2) + ' USD';
+    }
+    function renderEarnings(e) {
+      if (!e) return;
+      document.getElementById('earnUsd').textContent = money(e.approxUsdSession);
+      document.getElementById('earnRate').textContent =
+        'Sesión · ~$' + (e.rateUsdPerDiamond || 0.005) + ' / 💎 creador';
+      document.getElementById('earnDiamonds').textContent = String(e.diamondsSession || 0);
+      document.getElementById('earnMatch').textContent = money(e.approxUsdMatch);
+      document.getElementById('earnGifts').textContent = String(e.giftsSession || 0);
+      document.getElementById('earnHour').textContent = money(e.approxUsdPerHour);
+      const last = e.lastGift;
+      if (last) {
+        document.getElementById('earnLast').textContent =
+          (last.simulated ? '[SIM] ' : '') +
+          (last.giftEmoji || '🎁') +
+          ' ' +
+          (last.nickname || 'Fan') +
+          ' · ' +
+          (last.giftName || 'Regalo') +
+          ' · ' +
+          last.diamonds +
+          '💎';
+      } else {
+        document.getElementById('earnLast').textContent = 'Sin donaciones aún';
+      }
+      let note = e.note || '';
+      if (e.simDiamondsSession > 0) {
+        note +=
+          ' Sims: ' +
+          e.simDiamondsSession +
+          '💎 (~' +
+          money(e.approxUsdWithSim - e.approxUsdSession) +
+          ') no incluidas en el total real.';
+      }
+      document.getElementById('earnNote').textContent = note;
+    }
+    async function api(body) {
+      const r = await fetch('/admin/api', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
+        body: JSON.stringify({ ...body, token: token() }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (body.action !== 'getEarnings') {
+        out.textContent = JSON.stringify(j, null, 2);
+      }
+      if (j.earnings) renderEarnings(j.earnings);
+      return j;
+    }
+    async function refreshEarnings() {
+      try {
+        await api({ action: 'getEarnings' });
+      } catch (_) {}
+    }
+    document.getElementById('btnExtend').onclick = () =>
+      api({ action: 'extendMatch', ms: Number(document.getElementById('extendMs').value) || 60000 });
+    document.getElementById('btnBot').onclick = () =>
+      api({
+        action: 'spawnBot',
+        team: document.getElementById('botTeam').value,
+        name: document.getElementById('botName').value || 'Bot apoyo',
+      });
+    document.getElementById('btnWaveStart').onclick = () =>
+      api({
+        action: 'startBotWave',
+        team: document.getElementById('waveTeam').value,
+        intervalMs: Number(document.getElementById('waveInterval').value) || 1200,
+        withDamage: false,
+      });
+    document.getElementById('btnWaveStop').onclick = () => api({ action: 'stopBotWave' });
+    document.getElementById('btnPowerMode').onclick = () =>
+      api({ action: 'powerMode', ms: Number(document.getElementById('powerModeMs').value) || 60000 });
+    document.getElementById('btnGift').onclick = async () => {
+      await api({
+        action: 'simulateGift',
+        team: document.getElementById('giftTeam').value,
+        diamonds: Number(document.getElementById('giftDiamonds').value) || 1,
+        name: document.getElementById('giftName').value || 'Tester',
+      });
+      refreshEarnings();
+    };
+    document.getElementById('btnSudden').onclick = () => api({ action: 'suddenDeath' });
+    document.getElementById('btnResetEarn').onclick = () => api({ action: 'resetEarningsSession' });
+    refreshEarnings();
+    setInterval(refreshEarnings, 3000);
+  </script>
+</body>
+</html>
